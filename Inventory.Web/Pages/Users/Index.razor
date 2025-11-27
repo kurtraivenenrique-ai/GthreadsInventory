@@ -1,0 +1,85 @@
+@attribute [Authorize]
+@page "/users"
+@inject Inventory.Core.Services.UserService UserService
+
+<h3>Users</h3>
+
+<div class="card">
+
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+        <input class="input" placeholder="Username" @bind="username" />
+        <input class="input" placeholder="Password" type="password" @bind="password" />
+
+        <select @bind="role" class="input">
+            <option value="Admin">Admin</option>
+            <option value="User">User</option>
+        </select>
+
+        <button class="button" @onclick="Add">Add</button>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Created At</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var u in users)
+            {
+                    <tr>
+                        <td>@u.Id</td>
+                        <td>@u.Username</td>
+                        <td>@u.Role</td>
+                        <td>@u.CreatedAt</td>
+                        <td>
+                            <button class="button"
+                                    style="background:red"
+                                    @onclick="() => DeleteUser(u.Id)">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    List<Inventory.Core.Models.User> users = new();
+
+    string username = "";
+    string password = "";
+    string role = "User";
+
+    protected override void OnInitialized()
+    {
+        users = UserService.GetAll();
+    }
+
+    void Add()
+    {
+        var u = new Inventory.Core.Models.User
+            {
+                Username = username,
+                Password = password,
+                Role = role
+            };
+
+        UserService.Create(u);
+        users = UserService.GetAll();
+
+        username = password = "";
+    }
+
+    void DeleteUser(int id)
+    {
+        UserService.Delete(id);
+        users = UserService.GetAll();
+    }
+}

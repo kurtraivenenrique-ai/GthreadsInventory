@@ -1,0 +1,47 @@
+@inherits LayoutComponentBase
+
+<div class="sidebar">
+    <h2 class="brand">Inventory</h2>
+    <nav>
+        <ul>
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/products">Products</a></li>
+            <li><a href="/categories">Categories</a></li>
+            <li><a href="/suppliers">Suppliers</a></li>
+            <li><a href="/customers">Customers</a></li>
+            <li><a href="/stockin">Stock In</a></li>
+            <li><a href="/stockout">Stock Out</a></li>
+            <li><a href="/transactions">Transactions</a></li>
+            <li><a href="/users">Users</a></li>
+            <li><a href="/auth/login">Login</a></li>
+        </ul>
+    </nav>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <h3>Inventory System</h3>
+    </div>
+
+    <div class="content">
+        @Body
+    </div>
+</div>
+
+<style>
+    :root{--sidebar-width:220px;}
+    body{margin:0;font-family:Segoe UI,Arial,Helvetica,sans-serif;background:#f5f6fa;}
+    .sidebar{position:fixed;left:0;top:0;width:var(--sidebar-width);height:100vh;background:#0d6efd;color:#fff;padding:20px;box-sizing:border-box;}
+    .sidebar .brand{color:#fff;margin:0 0 20px 0;}
+    .sidebar nav ul{list-style:none;padding:0;margin:0}
+    .sidebar nav li{margin:8px 0;}
+    .sidebar nav a{color:#fff;text-decoration:none;}
+    .main{margin-left:var(--sidebar-width);padding:20px;}
+    .topbar{background:#fff;padding:12px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:12px;}
+    .content{background:#fff;padding:16px;border-radius:6px;min-height:60vh;}
+    .table{width:100%;border-collapse:collapse;}
+    .table th,.table td{border:1px solid #eee;padding:8px;text-align:left;}
+    .button{background:#0d6efd;color:#fff;padding:8px 12px;border-radius:6px;border:none;cursor:pointer;}
+    .input{padding:8px;border:1px solid #ddd;border-radius:4px;width:100%;}
+    .card{background:#fff;padding:12px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+</style>

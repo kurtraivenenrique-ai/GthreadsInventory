@@ -1,0 +1,139 @@
+@attribute [Authorize]
+@page "/customers"
+@inject Inventory.Core.Services.CustomerService CustomerService
+
+<h3>Customers</h3>
+
+<div class="card">
+
+    <!-- INPUT FORM -->
+    <div style="display:flex; gap:8px; margin-bottom:8px">
+
+        <!-- NAME (letters only) -->
+        <input class="input" placeholder="Name" @bind="name"
+               @oninput="e => NameInput(e.Value?.ToString())" />
+
+        <!-- PHONE (digits only) -->
+        <input class="input" placeholder="Phone" @bind="phone"
+               @oninput="e => PhoneInput(e.Value?.ToString())" />
+
+        <!-- EMAIL -->
+        <input class="input" placeholder="Email" @bind="email" />
+
+        <button class="button" @onclick="Add">Add</button>
+    </div>
+
+    <!-- Validation Message -->
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div style="color:red; margin-bottom:8px;">@message</div>
+    }
+
+    <!-- TABLE LIST -->
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th style="width:80px;">Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var c in customers)
+            {
+                <tr>
+                    <td>@c.Id</td>
+                    <td>@c.Name</td>
+                    <td>@c.Phone</td>
+                    <td>@c.Email</td>
+
+                    <!-- DELETE BUTTON -->
+                    <td>
+                        <button class="button danger" @onclick="() => Delete(c.Id)">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+</div>
+
+@code {
+    List<Inventory.Core.Models.Customer> customers = new();
+    string name = "";
+    string phone = "";
+    string email = "";
+    string message = ""; // <-- validation message
+
+    protected override void OnInitialized()
+    {
+        customers = CustomerService.GetAll();
+    }
+
+    // ================================
+    // INPUT VALIDATION (Front-end)
+    // ================================
+    void NameInput(string? value)
+    {
+        // Allow only letters + spaces
+        name = new string(value?.Where(c => char.IsLetter(c) || c == ' ').ToArray());
+    }
+
+    void PhoneInput(string? value)
+    {
+        // Allow only digits
+        phone = new string(value?.Where(char.IsDigit).ToArray());
+    }
+
+    void Add()
+    {
+        // Required fields
+        if (string.IsNullOrWhiteSpace(name) ||
+            string.IsNullOrWhiteSpace(phone) ||
+            string.IsNullOrWhiteSpace(email))
+        {
+            message = "Field required";
+            return;
+        }
+
+        // ======================================
+        // BACKEND VALIDATION
+        // ======================================
+
+        if (name.Any(char.IsDigit))
+        {
+            message = "Name cannot contain numbers.";
+            return;
+        }
+
+        if (!phone.All(char.IsDigit))
+        {
+            message = "Phone must contain digits only.";
+            return;
+        }
+
+        // Add customer
+        CustomerService.Create(new Inventory.Core.Models.Customer
+        {
+            Name = name,
+            Phone = phone,
+            Email = email
+        });
+
+        // Reload list & reset form
+        customers = CustomerService.GetAll();
+        name = phone = email = "";
+        message = "";
+    }
+
+    void Delete(int id)
+    {
+        CustomerService.Delete(id);
+        customers = CustomerService.GetAll();
+    }
+}

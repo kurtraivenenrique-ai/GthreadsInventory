@@ -1,0 +1,142 @@
+@attribute [Authorize]
+@page "/products"
+@inject Inventory.Core.Services.ProductService ProductService
+@inject Inventory.Core.Services.CategoryService CategoryService
+
+<h3>Products</h3>
+<div class="card">
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+
+        <!-- NAME (letters only) -->
+        <input class="input" placeholder="Name" @bind="name"
+               @oninput="e => NameInput(e.Value?.ToString())" />
+
+        <select @bind="categoryId" class="input">
+            <option value="0">-- Category --</option>
+            @foreach (var c in cats)
+            {
+                <option value="@c.Id">@c.Name</option>
+            }
+        </select>
+
+        <input class="input" placeholder="Price" type="number" @bind="price" />
+        <input class="input" placeholder="Qty" type="number" @bind="qty" />
+
+        <button class="button" @onclick="Add">Add</button>
+    </div>
+
+    <!-- Validation Message -->
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div style="color:red; margin-bottom:8px;">@message</div>
+    }
+
+    @if (products == null || products.Count == 0)
+    {
+        <p>No products found.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead><tr><th>Id</th><th>Name</th><th>Category</th><th>Price</th><th>Qty</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in products)
+                {
+                    <tr>
+                        <td>@p.Id</td>
+                        <td>@p.Name</td>
+                        <td>@p.CategoryId</td>
+                        <td>@p.Price</td>
+                        <td>@p.Quantity</td>
+                        <td><button class="button" @onclick="(() => Delete(p.Id))">Delete</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    List<Inventory.Core.Models.Product> products = new();
+    List<Inventory.Core.Models.Category> cats = new();
+    string name = "";
+    int categoryId = 0;
+    decimal price = 0;
+    int qty = 0;
+    string message = ""; // <-- validation message
+
+    protected override void OnInitialized()
+    {
+        LoadData();
+    }
+
+    void LoadData()
+    {
+        products = ProductService.GetAll() ?? new List<Inventory.Core.Models.Product>();
+        cats = CategoryService.GetAll() ?? new List<Inventory.Core.Models.Category>();
+    }
+
+    // ====================================
+    // FRONT-END INPUT VALIDATION
+    // ====================================
+    void NameInput(string? value)
+    {
+        // Allow only letters and spaces
+        name = new string(value?.Where(c => char.IsLetter(c) || c == ' ').ToArray());
+    }
+
+    void Add()
+    {
+        // Required fields
+        if (string.IsNullOrWhiteSpace(name) || categoryId == 0 || price <= 0 || qty <= 0)
+        {
+            message = "Field required";
+            return;
+        }
+
+        // ====================================
+        // BACKEND VALIDATION (double protection)
+        // ====================================
+
+        // Name cannot contain numbers
+        if (name.Any(char.IsDigit))
+        {
+            message = "Name cannot contain numbers.";
+            return;
+        }
+
+        // Price must be positive
+        if (price <= 0)
+        {
+            message = "Price must be greater than 0.";
+            return;
+        }
+
+        // Qty must be positive
+        if (qty <= 0)
+        {
+            message = "Quantity must be greater than 0.";
+            return;
+        }
+
+        // Add product
+        ProductService.Create(new Inventory.Core.Models.Product
+        {
+            Name = name,
+            CategoryId = categoryId,
+            Price = price,
+            Quantity = qty
+        });
+
+        // Reload and reset
+        LoadData();
+        name = ""; price = 0; qty = 0; categoryId = 0;
+        message = ""; // clear message after success
+    }
+
+    void Delete(int id)
+    {
+        ProductService.Delete(id);
+        LoadData(); // reload products
+    }
+}

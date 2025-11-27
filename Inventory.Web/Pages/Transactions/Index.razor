@@ -1,0 +1,18 @@
+@attribute [Authorize]
+@page "/transactions"
+@inject Inventory.Core.Services.StockInService StockInService
+@inject Inventory.Core.Services.StockOutService StockOutService
+
+<h3>Transactions</h3>
+<div class="card">
+    <h4>Stock In</h4>
+    <ul>@foreach(var si in stockins){<li>@si.DateIn.ToString("g") - Product:@si.ProductId - Qty:@si.Quantity - Total:@si.TotalCost</li>}</ul>
+    <h4>Stock Out</h4>
+    <ul>@foreach(var so in stockouts){<li>@so.Date.ToString("g") - Product:@so.ProductId - Qty:@so.Quantity - Total:@so.TotalAmount</li>}</ul>
+</div>
+
+@code {
+    List<Inventory.Core.Models.StockIn> stockins = new();
+    List<Inventory.Core.Models.StockOut> stockouts = new();
+    protected override void OnInitialized(){ stockins = StockInService.GetAll(); stockouts = StockOutService.GetAll(); }
+}

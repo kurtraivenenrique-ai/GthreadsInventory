@@ -1,0 +1,126 @@
+@attribute [Authorize]
+@page "/categories"
+@inject Inventory.Core.Services.CategoryService CategoryService
+
+<h3>Categories</h3>
+
+<div class="card">
+
+    <!-- Add Inputs -->
+    <div style="display:flex; gap:8px; margin-bottom:8px;">
+
+        <!-- NAME (letters only) -->
+        <input class="input" placeholder="Name" @bind="name"
+               @oninput="e => NameInput(e.Value?.ToString())" />
+
+        <!-- DESCRIPTION (letters + spaces only) -->
+        <input class="input" placeholder="Description" @bind="desc"
+               @oninput="e => DescInput(e.Value?.ToString())" />
+
+        <button class="button" @onclick="Add">Add</button>
+    </div>
+
+    <!-- Display Validation Message -->
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div style="color:red; margin-bottom:8px;">@message</div>
+    }
+
+    <!-- Table Display -->
+    <table class="table">
+        <thead>
+            <tr>
+                <th style="width:60px;">ID</th>
+                <th>Name</th>
+                <th>Description</th>
+                <th style="width:120px;">Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var c in cats)
+            {
+                <tr>
+                    <td>@c.Id</td>
+                    <td>@c.Name</td>
+                    <td>@c.Description</td>
+                    <td>
+                        <button class="button delete" @onclick="() => Delete(c.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+</div>
+
+@code {
+    List<Inventory.Core.Models.Category> cats = new();
+
+    string name = "";
+    string desc = "";
+    string message = ""; // <-- message like login page
+
+    protected override void OnInitialized()
+    {
+        cats = CategoryService.GetAll();
+    }
+
+    // ======================
+    // FRONT-END VALIDATION
+    // ======================
+    void NameInput(string? value)
+    {
+        // Allow letters + spaces
+        name = new string(value?.Where(c => char.IsLetter(c) || c == ' ').ToArray());
+    }
+
+    void DescInput(string? value)
+    {
+        // Allow letters + spaces
+        desc = new string(value?.Where(c => char.IsLetter(c) || c == ' ').ToArray());
+    }
+
+    void Add()
+    {
+        // Validate inputs
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(desc))
+        {
+            message = "Field required";
+            return;
+        }
+
+        // ======================
+        // BACK-END VALIDATION
+        // ======================
+        if (name.Any(char.IsDigit))
+        {
+            message = "Name cannot contain numbers.";
+            return;
+        }
+
+        if (desc.Any(char.IsDigit))
+        {
+            message = "Description cannot contain numbers.";
+            return;
+        }
+
+        // Add category
+        CategoryService.Create(new Inventory.Core.Models.Category
+        {
+            Name = name,
+            Description = desc
+        });
+
+        // Refresh table and clear inputs
+        cats = CategoryService.GetAll();
+        name = desc = "";
+        message = "";
+    }
+
+    void Delete(int id)
+    {
+        CategoryService.Delete(id);
+        cats = CategoryService.GetAll();
+    }
+}

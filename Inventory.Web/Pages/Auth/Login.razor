@@ -1,0 +1,56 @@
+@attribute [AllowAnonymous]
+@page "/auth/login"
+@inject Inventory.Core.Services.UserService UserService
+@inject Microsoft.AspNetCore.Components.NavigationManager Nav
+@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthProv
+
+<div class="flex items-center justify-center min-h-screen bg-gradient-to-r from-blue-100 to-blue-50 font-sans">
+    <div class="w-full max-w-md bg-white shadow-2xl rounded-2xl p-12">
+        <h2 class="text-5xl font-extrabold text-center text-gray-800 mb-10 drop-shadow-sm">Welcome!</h2>
+
+        <div class="mb-7">
+            <label class="block text-lg font-medium text-gray-700 mb-2">Username</label>
+            <input @bind="username"
+                   placeholder="Enter your username"
+                   class="w-full border border-gray-300 rounded-2xl px-5 py-3 text-gray-700 text-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-opacity-50 transition duration-300" />
+        </div>
+
+        <div class="mb-8">
+            <label class="block text-lg font-medium text-gray-700 mb-2">Password</label>
+            <input type="password" @bind="password"
+                   placeholder="Enter your password"
+                   class="w-full border border-gray-300 rounded-2xl px-5 py-3 text-gray-700 text-lg focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-opacity-50 transition duration-300" />
+        </div>
+
+        <button @onclick="DoLogin"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-lg py-3 rounded-2xl shadow-lg hover:shadow-xl transition duration-300">
+            Login
+        </button>
+
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <p class="text-red-500 text-center text-sm mt-5">@message</p>
+        }
+    </div>
+</div>
+
+@code {
+    string username = "";
+    string password = "";
+    string message = "";
+
+    async Task DoLogin()
+    {
+        var u = UserService.Login(username, password);
+        if (u != null)
+        {
+            var prov = (Inventory.Web.Auth.SessionAuthProvider)AuthProv;
+            prov.Login(u.Username, u.Role);
+            Nav.NavigateTo("/");
+        }
+        else
+        {
+            message = "Invalid credentials";
+        }
+    }
+}

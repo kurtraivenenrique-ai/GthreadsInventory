@@ -1,0 +1,136 @@
+@attribute [Authorize]
+@page "/suppliers"
+@inject Inventory.Core.Services.SupplierService SupplierService
+
+<h3>Suppliers</h3>
+
+<div class="card">
+
+    <!-- Add Form -->
+    <div style="display:flex; gap:8px; margin-bottom:8px">
+
+        <!-- NAME (letters only) -->
+        <input class="input" placeholder="Name" @bind="name"
+               @oninput="e => NameInput(e.Value?.ToString())" />
+
+        <!-- PHONE (digits only) -->
+        <input class="input" placeholder="Phone" @bind="phone"
+               @oninput="e => PhoneInput(e.Value?.ToString())" />
+
+        <!-- EMAIL (unchanged) -->
+        <input class="input" placeholder="Email" @bind="email" />
+
+        <button class="button" @onclick="Add">Add</button>
+    </div>
+
+    <!-- Validation Message -->
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div style="color:red; margin-bottom:8px;">@message</div>
+    }
+
+    <!-- Supplier Table -->
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th style="width:120px">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in suppliers)
+            {
+                <tr>
+                    <td>@s.Id</td>
+                    <td>@s.Name</td>
+                    <td>@s.Phone</td>
+                    <td>@s.Email</td>
+                    <td>
+                        <button class="button red" @onclick="@(() => DeleteSupplier(s.Id))">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+</div>
+
+@code {
+    List<Inventory.Core.Models.Supplier> suppliers = new();
+    string name = "", phone = "", email = "";
+    string message = ""; // <-- validation message
+
+    protected override void OnInitialized()
+    {
+        suppliers = SupplierService.GetAll();
+    }
+
+    // ================================
+    // INPUT VALIDATION (Front-end)
+    // ================================
+    void NameInput(string? value)
+    {
+        // Only allow letters + space
+        name = new string(value?.Where(c => char.IsLetter(c) || c == ' ').ToArray());
+    }
+
+    void PhoneInput(string? value)
+    {
+        // Only allow digits
+        phone = new string(value?.Where(char.IsDigit).ToArray());
+    }
+
+    void Add()
+    {
+        // Validation: check if any input is empty
+        if (string.IsNullOrWhiteSpace(name) ||
+            string.IsNullOrWhiteSpace(phone) ||
+            string.IsNullOrWhiteSpace(email))
+        {
+            message = "Field required";
+            return;
+        }
+
+        // ======================================
+        // BACKEND VALIDATION (double protection)
+        // ======================================
+
+        // Name must NOT contain numbers
+        if (name.Any(char.IsDigit))
+        {
+            message = "Name cannot contain numbers.";
+            return;
+        }
+
+        // Phone must be numeric (in case someone bypasses UI)
+        if (!phone.All(char.IsDigit))
+        {
+            message = "Phone must contain digits only.";
+            return;
+        }
+
+        // Add supplier
+        SupplierService.Create(new Inventory.Core.Models.Supplier
+        {
+            Name = name,
+            Phone = phone,
+            Email = email
+        });
+
+        // Reload table and reset inputs
+        suppliers = SupplierService.GetAll();
+        name = phone = email = "";
+        message = ""; // clear message after success
+    }
+
+    void DeleteSupplier(int id)
+    {
+        SupplierService.Delete(id);
+        suppliers = SupplierService.GetAll();
+    }
+}

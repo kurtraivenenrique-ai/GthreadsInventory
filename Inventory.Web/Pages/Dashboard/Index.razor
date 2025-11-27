@@ -1,0 +1,33 @@
+@attribute [Authorize]
+@page "/"
+@inject Inventory.Core.Services.ProductService ProductService
+@inject Inventory.Core.Services.StockInService StockInService
+@inject Inventory.Core.Services.StockOutService StockOutService
+
+<h3>Dashboard</h3>
+<div class="card">
+    <div style="display:flex;gap:12px">
+        <div class="card" style="flex:1">
+            <h4>Total Products</h4>
+            <p>@productsCount</p>
+        </div>
+        <div class="card" style="flex:1">
+            <h4>Stock In (recent)</h4>
+            <p>@stockInCount</p>
+        </div>
+        <div class="card" style="flex:1">
+            <h4>Stock Out (recent)</h4>
+            <p>@stockOutCount</p>
+        </div>
+    </div>
+</div>
+
+@code {
+    int productsCount=0, stockInCount=0, stockOutCount=0;
+    protected override void OnInitialized()
+    {
+        productsCount = ProductService.GetAll().Count;
+        stockInCount = StockInService.GetAll().Count;
+        stockOutCount = StockOutService.GetAll().Count;
+    }
+}
